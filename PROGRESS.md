@@ -1,42 +1,57 @@
-# Project progress tracker
+# Progress
 
-**Supervised Classifiers vs. Unsupervised Anomaly Detection for Highly Imbalanced Credit-Card Fraud**
-Spencer Aldrich · Samantha Scanlon · EC503 Fall 2026
+Supervised Classifiers vs. Unsupervised Anomaly Detection for Highly Imbalanced Credit-Card Fraud
+Spencer Aldrich, Samantha Scanlon
 
-**How to use this file:** when you finish something, add a line at the top of the Log (`date | who | what`), update your row in the task table, and commit this file along with your code. Anything that changes what goes into the report goes under Decisions.
+When you finish something, add a line to the top of the log (`date | who | what`) and update your row in the task table.
 
 ## Deadlines
-- **Tue 11/17**: progress report
-- **Tue 12/8 and Thu 12/10**: presentations
-- **Thu 12/10**: final report and code
 
-## Tasks (proposal Table 1)
+- Tue 11/17: progress report
+- Tue 12/8, Thu 12/10: presentations
+- Thu 12/10: final report and code
+
+## Tasks
 
 | Dates | Task | Owner | Status |
 |---|---|---|---|
-| 10/28–11/3 | Data loading, preprocessing, shared evaluation harness | Spencer | ✅ Done 10/28 |
-| 10/28–11/3 | Synthetic generator and fraud-rate sweep | Sam | 🟡 Started 11/7 |
-| 11/4–11/12 | Supervised models and imbalance fixes | Spencer | ⬜ Not started |
-| 11/4–11/12 | Unsupervised detectors | Sam | ⬜ Not started |
-| 11/13–11/17 | Preliminary results and progress report | Both | ⬜ |
-| 11/18–11/30 | Time split, runtime, stretch goals | Both | ⬜ |
-| 12/1–12/7 | Slides and rehearsal | Both | ⬜ |
-| 12/1–12/10 | Final report and code | Both | ⬜ |
+| 10/28-11/3 | Data loading, preprocessing, evaluation code | Spencer | Done 10/28 |
+| 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | In progress |
+| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Not started |
+| 11/4-11/12 | Unsupervised detectors | Sam | Not started |
+| 11/13-11/17 | Preliminary results, progress report | Both | Not started |
+| 11/18-11/30 | Time split, runtime, stretch goals | Both | Not started |
+| 12/1-12/7 | Slides and rehearsal | Both | Not started |
+| 12/1-12/10 | Final report and code | Both | Not started |
 
-**Minimum for the progress report:** logistic regression and LightGBM (no fix, class weights, SMOTE), plus 2–3 detectors, on the real data with the random split, and the synthetic sweep.
+Needed for the progress report:
+- Spencer: logistic regression and LightGBM (no fix, class weights, SMOTE) on the real data.
+- Sam: 2-3 detectors (e.g. ECOD, COPOD, isolation forest) on the real data, and the synthetic fraud-rate sweep.
+
+## Files
+
+| Sam | Spencer | Shared (check with the other first) |
+|---|---|---|
+| `code/fraudlab/synthetic.py` | `code/run_supervised.py` | other `code/fraudlab/` files |
+| `code/run_unsupervised.py` | | `README.md`, `code/README.md` |
+
+Either of us can edit `PROGRESS.md` at any time.
 
 ## Decisions
-- **Dataset size:** we drop 1,081 exact duplicate rows (19 of them fraud). That leaves **283,726 transactions and 473 frauds (0.167%)**. Use these numbers in the reports, not the proposal's 492 / 0.173%.
-- **Time column:** scikit-learn's `fetch_openml` silently drops `Time`, so `load_creditcard()` reads the raw OpenML file instead.
-- **Time split:** first 1.5 days for training (191,528 rows, 359 fraud), last 0.5 days for test (92,198 rows, 114 fraud).
-- **Slow methods** (SVM, one-class SVM): use `evaluate(..., val="holdout")` instead of 5-fold CV.
-- **Open:** keep `Time` as a raw feature (as in the proposal) or switch to time of day? We'll compare both in E4.
+
+- Dataset: 283,726 transactions, 473 fraud (0.167%), after removing 1,081 duplicate rows (19 fraud). Use these numbers in the reports, not 492 / 0.173%.
+- The standard sklearn loader drops the Time column, so we read the original file to keep it.
+- Time split: train on the first 1.5 days (191,528 rows, 359 fraud), test on the last 0.5 days (92,198 rows, 114 fraud).
+- Slow methods (SVM, one-class SVM, kNN detector) use `val="holdout"`.
+- Open: Time as a raw feature or as time of day. To be compared in the time-split experiment.
 
 ## Open questions
-- Proposal comments on Gradescope: add any action items here.
-- Synthetic data at π = 0.001 needs n ≥ 50,000 to get about 50 frauds.
+
+- Prof. Ishwar's proposal comments (Gradescope): add action items here.
+- Synthetic data at 0.1% fraud needs at least 50,000 rows.
 
 ## Log
-- 2026-11-07 | Spencer | Set up this GitHub repo and tracker. Re-ran checks (19/19 pass) and the smoke test (same numbers as 10/28).
-- 2026-10-28 | Spencer | Built `code/fraudlab`: data loading (raw OpenML file with `Time`, checksum check, duplicates dropped), train-only preprocessing, the evaluation harness (proposal Section 6 protocol), and PR-curve plots. Smoke test, random split, 5 seeds: logistic regression with class weights AUPRC 0.71 ± 0.06, isolation forest 0.16 ± 0.04, random 0.003. See `code/README.md` for how to run it and how to add methods.
+
+- 2026-11-07 | Spencer | Set up the repo, README files and this tracker. Re-ran checks (all pass) and the demo (same results as 10/28).
+- 2026-10-28 | Spencer | Built `code/fraudlab`: data loading (with Time, duplicates removed), training-only preprocessing, the evaluation harness (proposal Section 6), PR plots. Demo, real data, 5 seeds: logistic regression with class weights AUPRC 0.71 ± 0.06, isolation forest 0.16 ± 0.04, random 0.003.
 - 2026-10-27 | Both | Proposal submitted.
