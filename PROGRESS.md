@@ -47,7 +47,6 @@ Either of us can edit `PROGRESS.md` at any time.
 
 ## Open questions
 
-- Prof. Ishwar's proposal comments (Gradescope): add action items here.
 - Synthetic data at 0.1% fraud needs at least 50,000 rows.
 
 ## Log
