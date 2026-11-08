@@ -16,9 +16,9 @@ When you finish something, add a line to the top of the log (`date | who | what`
 | Dates | Task | Owner | Status |
 |---|---|---|---|
 | 10/28-11/3 | Data loading, preprocessing, evaluation code | Spencer | Done 10/28 |
-| 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Done 11/7 |
+| 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Generator done 11/7; sweep to run (`python3 run_unsupervised.py synt`) |
 | 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Not started |
-| 11/4-11/12 | Unsupervised detectors | Sam | Done 11/7 |
+| 11/4-11/12 | Unsupervised detectors | Sam | In progress (ECOD, COPOD, IForest done; kNN, OCSVM, legit-only to do) |
 | 11/13-11/17 | Preliminary results, progress report | Both | Not started |
 | 11/18-11/30 | Time split, runtime, stretch goals | Both | Not started |
 | 12/1-12/7 | Slides and rehearsal | Both | Not started |
@@ -51,6 +51,8 @@ Either of us can edit `PROGRESS.md` at any time.
 
 ## Log
 
+- 2026-11-08 | Spencer | Switched `run_unsupervised.py` to the shared `evaluate()` so the detectors use the same split, thresholds and metrics as the supervised side. Sam's ECOD/COPOD function is unchanged. Real data, 5 seeds: ECOD AUPRC 0.21 ± 0.03, COPOD 0.20 ± 0.02, IForest 0.16 ± 0.04 (`results/unsupervised_real.csv`).
+- 2026-11-07 | Sam | Added `fraudlab/synthetic.py` (Gaussian generator) and `run_unsupervised.py` (ECOD, COPOD, isolation forest on synthetic and real data).
 - 2026-11-07 | Spencer | Set up the repo, README files and this tracker. Re-ran checks (all pass) and the demo (same results as 10/28).
 - 2026-10-28 | Spencer | Built `code/fraudlab`: data loading (with Time, duplicates removed), training-only preprocessing, the evaluation harness (proposal Section 6), PR plots. Demo, real data, 5 seeds: logistic regression with class weights AUPRC 0.71 ± 0.06, isolation forest 0.16 ± 0.04, random 0.003.
 - 2026-10-27 | Both | Proposal submitted.
