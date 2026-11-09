@@ -51,6 +51,7 @@ Either of us can edit `PROGRESS.md` at any time.
 
 ## Log
 
+- 2026-11-08 | Spencer | Added run_supervised.py (logistic regression and LightGBM, each with no fix, class weights, SMOTE). Real data, 5 seeds, AUPRC: logreg 0.73, +weights 0.71, +SMOTE 0.72; lgbm 0.75, +weights 0.82, +SMOTE 0.83. LightGBM needs min_child_weight=1 or unweighted training diverges at this fraud rate.
 - 2026-11-08 | Spencer | Switched `run_unsupervised.py` to the shared `evaluate()` so the detectors use the same split, thresholds and metrics as the supervised side. Sam's ECOD/COPOD function is unchanged. Real data, 5 seeds: ECOD AUPRC 0.21 ± 0.03, COPOD 0.20 ± 0.02, IForest 0.16 ± 0.04 (`results/unsupervised_real.csv`).
 - 2026-11-07 | Sam | Added `fraudlab/synthetic.py` (Gaussian generator) and `run_unsupervised.py` (ECOD, COPOD, isolation forest on synthetic and real data).
 - 2026-11-07 | Spencer | Set up the repo, README files and this tracker. Re-ran checks (all pass) and the demo (same results as 10/28).
