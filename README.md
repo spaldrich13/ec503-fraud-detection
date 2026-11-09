@@ -53,14 +53,3 @@ All commands are run from the `code/` folder.
 5. In GitHub Desktop, write a short summary, click Commit to main, then Push origin.
 
 Pull before starting each time. Only edit your own files (listed in `PROGRESS.md`). Small edits to `PROGRESS.md` can also be made on the GitHub website with the pencil icon; pull afterwards.
-
-## Common errors
-
-| Error | Fix |
-|---|---|
-| `command not found: python3` | Python isn't installed. Run the installer. |
-| `No such file or directory: 'check_harness.py'` | You're not in `code/`. Run `cd code`. |
-| `ModuleNotFoundError: No module named ...` | Run `pip3 install -r requirements.txt` again. |
-| `SSL: CERTIFICATE_VERIFY_FAILED` | Run Applications > Python 3.12 > Install Certificates.command. |
-| GitHub Desktop says "behind" | Pull origin. |
-| GitHub Desktop shows a conflict | Don't force anything. Message Spencer. |
