@@ -17,7 +17,7 @@ When you finish something, add a line to the top of the log (`date | who | what`
 |---|---|---|---|
 | 10/28-11/3 | Data loading, preprocessing, evaluation code | Spencer | Done 10/28 |
 | 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Generator done 11/7; sweep to run (`python3 run_unsupervised.py synt`) |
-| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Not started |
+| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | In progress (logreg, LightGBM x none/weights/SMOTE done; kNN, SVM, undersampling to do) |
 | 11/4-11/12 | Unsupervised detectors | Sam | In progress (ECOD, COPOD, IForest done; kNN, OCSVM, legit-only to do) |
 | 11/13-11/17 | Preliminary results, progress report | Both | Not started |
 | 11/18-11/30 | Time split, runtime, stretch goals | Both | Not started |
