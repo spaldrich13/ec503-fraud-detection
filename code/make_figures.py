@@ -23,7 +23,9 @@ def figure1():
     scores = RESULTS_DIR / "scores"
     curves = {name: scores / f"creditcard_random_{name}_seed0.npz"
               for name in SUPERVISED + UNSUPERVISED}
-    plot_pr_curves(curves, title="Real data, random split (seed 0)", out="fig1_pr_real.png")
+    # No chance line: at a fraud rate of 0.0017 it sits on the x-axis
+    plot_pr_curves(curves, title="Real data, random split (seed 0)", out="fig1_pr_real.png",
+                   chance=False)
 
 
 def figure2(delta=3):

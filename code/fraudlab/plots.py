@@ -8,10 +8,10 @@ from sklearn.metrics import average_precision_score, precision_recall_curve
 from .harness import RESULTS_DIR
 
 
-def plot_pr_curves(curves, title="", out=None, ax=None):
+def plot_pr_curves(curves, title="", out=None, ax=None, chance=True):
     """curves: {label: path to a saved .npz} (or a dict with arrays y and s).
     Draws one PR curve per method on shared axes, plus the random-scorer
-    floor (precision = fraud rate)."""
+    floor (precision = fraud rate) unless chance=False."""
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 4.5))
     pi = None
@@ -22,7 +22,7 @@ def plot_pr_curves(curves, title="", out=None, ax=None):
         ax.step(r, p, where="post",
                 label=f"{label} (AP = {average_precision_score(y, s):.3f})")
         pi = y.mean()
-    if pi is not None:
+    if chance and pi is not None:
         ax.axhline(pi, color="gray", ls="--", lw=1, label=f"chance level (π = {pi:.4f})")
     ax.set(xlabel="Recall", ylabel="Precision", xlim=(0, 1), ylim=(0, 1.02),
            title=title)
