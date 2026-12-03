@@ -11,6 +11,8 @@ MODE: "test"        one quick synthetic run
                     random-sign shift (the MATLAB demo_remaining_tasks.m)
       "synt_signs"  the "synt" sweep again with the random-sign shift
       "real_more"   real data: kNN, OCSVM, and every detector refit on legit rows only
+      "time"        real data, time-ordered split (first 1.5 days train, last 0.5
+                    days test), all detectors including the legit-only variants
 Every detector goes through evaluate(), the same protocol as the supervised
 methods. Results are saved to results/unsupervised_<mode>.csv.
 """
@@ -197,8 +199,15 @@ if __name__ == "__main__":
         methods = {**SLOW_METHODS, **LEGIT_ONLY_METHODS}
         options = dict(val="holdout")
 
+    elif mode == "time":
+        datasets = [load_creditcard()]
+        seeds = [0]                          # the split is fixed, so one run per method
+        methods = {**METHODS, **SLOW_METHODS, **LEGIT_ONLY_METHODS}
+        options = dict(split="time")         # the time split picks its own validation set
+
     else:
-        sys.exit(f"Unknown mode '{mode}'. Use test, synt, real, demo, synt_signs or real_more.")
+        sys.exit(f"Unknown mode '{mode}'. Use test, synt, real, demo, synt_signs, "
+                 f"real_more or time.")
 
     (RESULTS_DIR / f"unsupervised_{mode}.csv").unlink(missing_ok=True)   # start fresh
     for data in datasets:

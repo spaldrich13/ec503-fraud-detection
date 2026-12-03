@@ -1,0 +1,11 @@
+method,auprc_random,auprc_time,change
+ECOD,0.208,0.064,-0.144
+COPOD,0.203,0.071,-0.132
+IForest,0.158,0.029,-0.129
+kNN,0.058,0.046,-0.012
+OCSVM,0.084,0.045,-0.039
+ECOD+legit,0.25,0.079,-0.171
+COPOD+legit,0.243,0.077,-0.166
+IForest+legit,0.107,0.04,-0.067
+kNN+legit,0.182,0.091,-0.091
+OCSVM+legit,0.22,0.06,-0.16
