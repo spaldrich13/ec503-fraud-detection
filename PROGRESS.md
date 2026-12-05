@@ -17,9 +17,9 @@ When you finish something, add a line to the top of the log (`date | who | what`
 |---|---|---|---|
 | 10/28-11/3 | Data loading, preprocessing, evaluation code | Spencer | Done 10/28 |
 | 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Generator done 11/7; sweep to run (`python3 run_unsupervised.py synt`) |
-| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | In progress (logreg, LightGBM x none/weights/SMOTE done; kNN, SVM, undersampling to do) |
+| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Done (logreg, LightGBM x none/weights/SMOTE, kNN, SVM, undersampling) |
 | 11/4-11/12 | Unsupervised detectors | Sam | Done 12/3 (ECOD, COPOD, IForest, kNN, OCSVM, legit-only) |
-| 11/13-11/17 | Preliminary results, progress report | Both | Not started |
+| 11/13-11/17 | Preliminary results, progress report | Both | Done 11/17 |
 | 11/18-11/30 | Time split, runtime, stretch goals | Both | Not started |
 | 12/1-12/7 | Slides and rehearsal | Both | Not started |
 | 12/1-12/10 | Final report and code | Both | Not started |
@@ -51,6 +51,7 @@ Either of us can edit `PROGRESS.md` at any time.
 
 ## Log
 
+- 2026-12-05 | Spencer | Added time split, undersampling, SMOTE+undersampling, linear SVM, kNN classifier, CV tuning (no conclusion changes), Figures 4–6.
 - 2026-12-02 | Sam| Added kNN and one-class SVM detectors, legit-only (D0) variants and a random-sign suthetic shift (modes demo, real_more, synt_signs in run_unsupervised.py). 
 - 2026-11-08 | Spencer | Added run_supervised.py (logistic regression and LightGBM, each with no fix, class weights, SMOTE). Real data, 5 seeds, AUPRC: logreg 0.73, +weights 0.71, +SMOTE 0.72; lgbm 0.75, +weights 0.82, +SMOTE 0.83. LightGBM needs min_child_weight=1 or unweighted training diverges at this fraud rate.
 - 2026-11-08 | Spencer | Switched `run_unsupervised.py` to the shared `evaluate()` so the detectors use the same split, thresholds and metrics as the supervised side. Sam's ECOD/COPOD function is unchanged. Real data, 5 seeds: ECOD AUPRC 0.21 ± 0.03, COPOD 0.20 ± 0.02, IForest 0.16 ± 0.04 (`results/unsupervised_real.csv`).
