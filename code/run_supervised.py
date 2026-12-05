@@ -3,8 +3,11 @@
     python3 run_supervised.py          # uses MODE below
     python3 run_supervised.py real     # or give the mode on the command line
 
-MODE: "test" (one quick synthetic run), "synt" (full synthetic sweep),
-      "real" (real credit-card data, ~2 min).
+MODE: "test"  one quick synthetic run
+      "synt"  full synthetic sweep
+      "real"  real credit-card data, ~2 min
+      "time"  real data, time-ordered split (first 1.5 days train, last 0.5
+              days test), ~30 s
 Every model goes through evaluate(), the same protocol as the unsupervised
 detectors. Results are saved to results/supervised_<mode>.csv.
 """
@@ -46,15 +49,17 @@ METHODS = {
 }
 
 
-def run_all_methods(data, seeds):
+def run_all_methods(data, seeds, **evaluate_options):
     """Run every model on one dataset; return one table with all the runs."""
     print(data.summary())
-    results = [evaluate(name, make, data, seeds=seeds) for name, make in METHODS.items()]
+    results = [evaluate(name, make, data, seeds=seeds, **evaluate_options)
+               for name, make in METHODS.items()]
     return pd.concat(results, ignore_index=True)
 
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else MODE
+    options = {}                             # most modes: random split, 5-fold CV
 
     if mode == "test":
         datasets = [generate_synthetic(n=20_000, fraud_rate=0.01, d=2, delta=3, seed=SEED)]
@@ -71,12 +76,17 @@ if __name__ == "__main__":
         datasets = [load_creditcard()]       # downloads once; duplicates removed
         seeds = [0, 1, 2, 3, 4]
 
+    elif mode == "time":
+        datasets = [load_creditcard()]
+        seeds = [0]                          # the split is fixed, so one run per method
+        options = dict(split="time")         # the time split picks its own validation set
+
     else:
-        sys.exit(f"Unknown mode '{mode}'. Use test, synt or real.")
+        sys.exit(f"Unknown mode '{mode}'. Use test, synt, real or time.")
 
     (RESULTS_DIR / f"supervised_{mode}.csv").unlink(missing_ok=True)   # start fresh
     for data in datasets:
-        results = run_all_methods(data, seeds)
+        results = run_all_methods(data, seeds, **options)
         save_results(results, f"supervised_{mode}")
         print(summarize(results).to_string(index=False))
         print()
