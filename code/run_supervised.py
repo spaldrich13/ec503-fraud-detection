@@ -1,13 +1,14 @@
-"""Supervised models (logistic regression, LightGBM) with and without imbalance fixes.
+"""Supervised models (logistic regression, LightGBM, linear SVM, kNN) with and
+without imbalance fixes.
 
     python3 run_supervised.py          # uses MODE below
     python3 run_supervised.py real     # or give the mode on the command line
 
 MODE: "test"  one quick synthetic run
       "synt"  full synthetic sweep
-      "real"  real credit-card data, ~2 min
+      "real"  real credit-card data, ~10 min (kNN is most of it)
       "time"  real data, time-ordered split (first 1.5 days train, last 0.5
-              days test), ~30 s
+              days test), ~1 min
 Every model goes through evaluate(), the same protocol as the unsupervised
 detectors. Results are saved to results/supervised_<mode>.csv.
 """
@@ -19,6 +20,8 @@ from imblearn.pipeline import Pipeline
 from imblearn.under_sampling import RandomUnderSampler
 from lightgbm import LGBMClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import LinearSVC
 
 from fraudlab import SupervisedScorer, evaluate, load_creditcard, save_results, summarize
 from fraudlab.harness import RESULTS_DIR
@@ -38,6 +41,17 @@ def lgbm(seed, weighted=False):
     # take huge values and unweighted training diverges
     return LGBMClassifier(random_state=seed, class_weight="balanced" if weighted else None,
                           min_child_weight=1, verbose=-1)
+
+
+def svm(weighted=False):
+    # linear SVM; its score is the signed distance to the boundary (decision_function)
+    return LinearSVC(dual=False, class_weight="balanced" if weighted else None)
+
+
+def knn():
+    # score = share of fraud among the 5 nearest training rows, closer rows counting
+    # more. With equal votes the score could only be 0, 0.2, ..., 1, so ties are huge.
+    return KNeighborsClassifier(n_neighbors=5, weights="distance")
 
 
 def undersample(seed):
@@ -65,6 +79,10 @@ METHODS = {
     "lgbm+under":     lambda seed: SupervisedScorer(lgbm(seed), resampler=undersample(seed)),
     "lgbm+smote+under": lambda seed: SupervisedScorer(lgbm(seed),
                                                       resampler=smote_undersample(seed)),
+    "svm":            lambda seed: SupervisedScorer(svm()),
+    "svm+weights":    lambda seed: SupervisedScorer(svm(weighted=True)),
+    "knn":            lambda seed: SupervisedScorer(knn()),
+    "knn+smote":      lambda seed: SupervisedScorer(knn(), resampler=SMOTE(random_state=seed)),
 }
 
 
