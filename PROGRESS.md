@@ -16,12 +16,12 @@ When you finish something, add a line to the top of the log (`date | who | what`
 | Dates | Task | Owner | Status |
 |---|---|---|---|
 | 10/28-11/3 | Data loading, preprocessing, evaluation code | Spencer | Done 10/28 |
-| 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Generator done 11/7; sweep to run (`python3 run_unsupervised.py synt`) |
-| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Done (logreg, LightGBM x none/weights/SMOTE, kNN, SVM, undersampling) |
+| 10/28-11/3 | Synthetic generator and fraud-rate sweep | Sam | Done 11/13 (both sweeps run) |
+| 11/4-11/12 | Supervised models and imbalance fixes | Spencer | Done 12/5 (logreg, LightGBM, linear SVM, kNN x none/weights/SMOTE/under/SMOTE+under) |
 | 11/4-11/12 | Unsupervised detectors | Sam | Done 12/3 (ECOD, COPOD, IForest, kNN, OCSVM, legit-only) |
-| 11/13-11/17 | Preliminary results, progress report | Both | Done 11/17 |
-| 11/18-11/30 | Time split, runtime, stretch goals | Both | Not started |
-| 12/1-12/7 | Slides and rehearsal | Both | Not started |
+| 11/13-11/17 | Preliminary results, progress report | Both | Done 11/17 (10/10) |
+| 11/18-11/30 | Time split, runtime, random-sign shift, CV tuning | Both | Done 12/5 |
+| 12/1-12/7 | Slides and rehearsal | Both | In progress (outline 12/5) |
 | 12/1-12/10 | Final report and code | Both | Not started |
 
 Needed for the progress report:
@@ -42,8 +42,9 @@ Either of us can edit `PROGRESS.md` at any time.
 - Dataset: 283,726 transactions, 473 fraud (0.167%), after removing 1,081 duplicate rows (19 fraud). Use these numbers in the reports, not 492 / 0.173%.
 - The standard sklearn loader drops the Time column, so we read the original file to keep it.
 - Time split: train on the first 1.5 days (191,528 rows, 359 fraud), test on the last 0.5 days (92,198 rows, 114 fraud).
-- Slow methods (SVM, one-class SVM, kNN detector) use `val="holdout"`.
-- Open: Time as a raw feature or as time of day. To be compared in the time-split experiment.
+- Slow detectors (one-class SVM, kNN detector) use `val="holdout"`. The linear SVM and kNN classifier turned out fast enough for 5-fold CV like everything else.
+- Time stays a raw feature. On the time split, raw Time, time of day and no Time give the same results (checked 12/5 with ECOD, logreg, LightGBM).
+- Tuning: one setting per model, chosen by mean CV AUPRC over 5 seeds (`python3 run_supervised.py tune`). It changed no conclusion (largest test gain +0.007), so reported results use library defaults.
 
 ## Open questions
 
