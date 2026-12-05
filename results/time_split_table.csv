@@ -2,9 +2,13 @@ method,auprc_random,auprc_time,change
 logreg,0.731,0.687,-0.044
 logreg+weights,0.711,0.729,0.018
 logreg+smote,0.716,0.757,0.041
+logreg+under,0.597,0.307,-0.29
+logreg+smote+under,0.719,0.765,0.046
 lgbm,0.752,0.593,-0.159
 lgbm+weights,0.824,0.789,-0.035
 lgbm+smote,0.831,0.786,-0.045
+lgbm+under,0.715,0.758,0.043
+lgbm+smote+under,0.804,0.803,-0.001
 ECOD,0.208,0.064,-0.144
 COPOD,0.203,0.071,-0.132
 IForest,0.158,0.029,-0.129

@@ -15,6 +15,8 @@ import sys
 
 import pandas as pd
 from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline
+from imblearn.under_sampling import RandomUnderSampler
 from lightgbm import LGBMClassifier
 from sklearn.linear_model import LogisticRegression
 
@@ -38,14 +40,31 @@ def lgbm(seed, weighted=False):
                           min_child_weight=1, verbose=-1)
 
 
-# SMOTE runs inside SupervisedScorer.fit, so it only ever sees training data.
+def undersample(seed):
+    # drop legit training rows at random until the two classes are the same size
+    return RandomUnderSampler(random_state=seed)
+
+
+def smote_undersample(seed):
+    # SMOTE up to 1 fraud per 10 legit, then drop legit rows until it is 1 per 2
+    return Pipeline([("smote", SMOTE(sampling_strategy=0.1, random_state=seed)),
+                     ("under", RandomUnderSampler(sampling_strategy=0.5, random_state=seed))])
+
+
+# Resampling runs inside SupervisedScorer.fit, so it only ever sees training data.
 METHODS = {
     "logreg":         lambda seed: SupervisedScorer(logreg()),
     "logreg+weights": lambda seed: SupervisedScorer(logreg(weighted=True)),
     "logreg+smote":   lambda seed: SupervisedScorer(logreg(), resampler=SMOTE(random_state=seed)),
+    "logreg+under":   lambda seed: SupervisedScorer(logreg(), resampler=undersample(seed)),
+    "logreg+smote+under": lambda seed: SupervisedScorer(logreg(),
+                                                        resampler=smote_undersample(seed)),
     "lgbm":           lambda seed: SupervisedScorer(lgbm(seed)),
     "lgbm+weights":   lambda seed: SupervisedScorer(lgbm(seed, weighted=True)),
     "lgbm+smote":     lambda seed: SupervisedScorer(lgbm(seed), resampler=SMOTE(random_state=seed)),
+    "lgbm+under":     lambda seed: SupervisedScorer(lgbm(seed), resampler=undersample(seed)),
+    "lgbm+smote+under": lambda seed: SupervisedScorer(lgbm(seed),
+                                                      resampler=smote_undersample(seed)),
 }
 
 
