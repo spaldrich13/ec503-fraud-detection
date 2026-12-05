@@ -68,7 +68,130 @@ def figure2(delta=3):
     fig.savefig(out, dpi=200, bbox_inches="tight")
 
 
+# ---- Figures 4-6: real data, every method ----------------------------------
+
+def load_real(split):
+    """All saved real-data results for one split ("random" or "time")."""
+    names = {"random": ["supervised_real", "unsupervised_real", "unsupervised_real_more"],
+             "time": ["supervised_time", "unsupervised_time"]}[split]
+    files = [RESULTS_DIR / f"{name}.csv" for name in names]
+    return pd.concat([pd.read_csv(f) for f in files if f.exists()], ignore_index=True)
+
+
+def mean_and_ci(results, method):
+    """Test AUPRC of one method: mean and 95% CI half-width over its seeds."""
+    return ci95(results.loc[results["method"] == method, "test_auprc"])
+
+
+def save(fig, filename):
+    out = RESULTS_DIR / "figures" / filename
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+
+
+def figure4():
+    """G2: every imbalance fix for every supervised model (random split, 5 seeds)."""
+    results = load_real("random")
+    groups = {                               # model -> its configurations, top to bottom
+        "Logistic regression": ["logreg", "logreg+weights", "logreg+smote",
+                                "logreg+under", "logreg+smote+under"],
+        "LightGBM": ["lgbm", "lgbm+weights", "lgbm+smote", "lgbm+under", "lgbm+smote+under"],
+        "Linear SVM": ["svm", "svm+weights"],
+        "kNN": ["knn", "knn+smote"],
+    }
+
+    fig, ax = plt.subplots(figsize=(6.5, 5.5))
+    labels, row = [], 0
+    for color, (model, methods) in zip(["C0", "C1", "C2", "C3"], groups.items()):
+        no_fix, _ = mean_and_ci(results, methods[0])
+        top = row
+        for method in methods:
+            mean, half_width = mean_and_ci(results, method)
+            ax.errorbar(mean, row, xerr=half_width, fmt="o", color=color, capsize=3)
+            fix = method.split("+", 1)[1] if "+" in method else "no fix"
+            labels.append((row, fix))
+            row += 1
+        # dotted line: this model with no fix, to compare the fixes against
+        ax.plot([no_fix, no_fix], [top - 0.4, row - 0.6], ":", color=color)
+        ax.text(1.0, top, model, color="black", ha="right", va="center", fontsize=9,
+                fontweight="bold")
+        row += 1                             # blank row between models
+
+    ax.set_yticks([r for r, _ in labels], [fix for _, fix in labels], fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0.4, 1.0)
+    ax.set_xlabel("Test AUPRC (mean ± 95% CI, 5 seeds)")
+    ax.set_title("Imbalance fixes, real data, random split")
+    ax.grid(axis="x", alpha=0.3)
+    save(fig, "fig4_imbalance_fixes.png")
+
+
+def figure5():
+    """Random split (5 seeds) vs time split (one run) for the main methods."""
+    random, time = load_real("random"), load_real("time")
+    methods = {                              # name in results -> label on the plot
+        "logreg": "logistic regression", "svm": "linear SVM", "knn": "kNN classifier",
+        "lgbm": "LightGBM", "lgbm+weights": "LightGBM + weights",
+        "lgbm+smote": "LightGBM + SMOTE", "lgbm+smote+under": "LightGBM + SMOTE + under",
+        "ECOD": "ECOD", "COPOD": "COPOD", "IForest": "isolation forest",
+        "kNN": "kNN detector", "OCSVM": "one-class SVM",
+        "ECOD+legit": "ECOD, legit-only", "kNN+legit": "kNN detector, legit-only",
+        "OCSVM+legit": "one-class SVM, legit-only",
+    }
+
+    fig, ax = plt.subplots(figsize=(6.5, 5.5))
+    for row, method in enumerate(methods):
+        mean, half_width = mean_and_ci(random, method)
+        time_auprc = time.loc[time["method"] == method, "test_auprc"].mean()
+        ax.plot([mean, time_auprc], [row, row], "-", color="lightgray", zorder=1)
+        ax.errorbar(mean, row, xerr=half_width, fmt="o", color="C0", capsize=3,
+                    label="random split (5 seeds)" if row == 0 else None)
+        ax.plot(time_auprc, row, "D", color="C1", label="time split (1 run)" if row == 0 else None)
+
+    ax.axhline(6.5, color="gray", lw=0.8)    # supervised above, detectors below
+    ax.set_yticks(range(len(methods)), list(methods.values()), fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("Test AUPRC")
+    ax.set_title("Random split vs. time split, real data")
+    ax.grid(axis="x", alpha=0.3)
+    ax.legend(fontsize=8, loc="lower right")
+    save(fig, "fig5_random_vs_time.png")
+
+
+def figure6():
+    """G1: detectors fit on all rows vs on legit rows only, against supervised."""
+    results = load_real("random")
+    detectors = {"ECOD": "ECOD", "COPOD": "COPOD", "IForest": "isolation forest",
+                 "kNN": "kNN detector", "OCSVM": "one-class SVM"}
+
+    fig, ax = plt.subplots(figsize=(6.5, 3.8))
+    for row, (method, label) in enumerate(detectors.items()):
+        for offset, name, color, marker, text in [
+                (-0.15, method, "C0", "o", "fit on all rows (no labels)"),
+                (0.15, method + "+legit", "C1", "s", "fit on legit rows only (D0)")]:
+            mean, half_width = mean_and_ci(results, name)
+            ax.errorbar(mean, row + offset, xerr=half_width, fmt=marker, color=color,
+                        capsize=3, label=text if row == 0 else None)
+
+    best_name = "lgbm+smote"
+    best, _ = mean_and_ci(results, best_name)
+    ax.axvline(best, color="black", ls="--", lw=1,
+               label=f"best supervised ({best_name}, {best:.2f})")
+    ax.set_yticks(range(len(detectors)), list(detectors.values()), fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("Test AUPRC (mean ± 95% CI, 5 seeds)")
+    ax.set_title("Detectors vs. the best supervised model, real data")
+    ax.grid(axis="x", alpha=0.3)
+    ax.legend(fontsize=8, loc="center right")
+    save(fig, "fig6_detectors_vs_supervised.png")
+
+
 if __name__ == "__main__":
     figure1()
     figure2()
+    figure4()
+    figure5()
+    figure6()
     print(f"Saved figures to {RESULTS_DIR / 'figures'}")
