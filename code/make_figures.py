@@ -4,7 +4,9 @@
 
 Figure 1: precision-recall curves on the real data (seed 0), both families.
 Figure 2: AUPRC vs fraud rate on the synthetic data (delta = 3), both families.
-Figures are saved to results/figures/.
+Figures 4-6: imbalance fixes, random vs time split, detectors vs supervised.
+Figures are saved to results/figures/, and the presentation versions (bigger
+text, no plot titles) to results/figures/slides/.
 """
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -17,11 +19,28 @@ from fraudlab.plots import plot_pr_curves
 SUPERVISED = ["logreg", "lgbm+smote"]
 UNSUPERVISED = ["ECOD", "COPOD", "IForest"]
 
+# Plain names used in every figure, so the slides and report use the same terms
+NAMES = {"logreg": "logistic regression", "svm": "linear SVM", "knn": "kNN classifier",
+         "lgbm": "LightGBM", "ECOD": "ECOD", "COPOD": "COPOD", "IForest": "isolation forest",
+         "kNN": "kNN detector", "OCSVM": "one-class SVM"}
+FIXES = {"weights": "class weights", "smote": "SMOTE", "under": "undersampling",
+         "smote+under": "SMOTE + undersampling"}
+
+
+def plain_name(method):
+    """e.g. "lgbm+smote" -> "LightGBM + SMOTE", "ECOD+legit" -> "ECOD, legit-only"."""
+    model, _, fix = method.partition("+")
+    if fix == "":
+        return NAMES[model]
+    if fix == "legit":
+        return NAMES[model] + ", legit-only"
+    return NAMES[model] + " + " + FIXES[fix]
+
 
 def figure1():
     """PR curves on the real data, using the saved test scores from seed 0."""
     scores = RESULTS_DIR / "scores"
-    curves = {name: scores / f"creditcard_random_{name}_seed0.npz"
+    curves = {plain_name(name): scores / f"creditcard_random_{name}_seed0.npz"
               for name in SUPERVISED + UNSUPERVISED}
     # No chance line: at a fraud rate of 0.0017 it sits on the x-axis
     plot_pr_curves(curves, title="Real data, random split (seed 0)", out="fig1_pr_real.png",
@@ -52,7 +71,8 @@ def figure2(delta=3):
                 means.append(mean)
                 errors.append(half_width)
             style = "-o" if method in SUPERVISED else "--s"
-            ax.errorbar(rates, means, yerr=errors, fmt=style, capsize=3, label=method)
+            ax.errorbar(rates, means, yerr=errors, fmt=style, capsize=3,
+                        label=plain_name(method))
 
         rates = sorted(results["fraud_rate"].unique())
         ax.plot(rates, rates, ":", color="gray", label="chance level (= fraud rate)")
@@ -89,7 +109,7 @@ def save(fig, filename):
     fig.savefig(out, dpi=200, bbox_inches="tight")
 
 
-def figure4():
+def figure4(slides=False):
     """G2: every imbalance fix for every supervised model (random split, 5 seeds)."""
     results = load_real("random")
     groups = {                               # model -> its configurations, top to bottom
@@ -97,10 +117,10 @@ def figure4():
                                 "logreg+under", "logreg+smote+under"],
         "LightGBM": ["lgbm", "lgbm+weights", "lgbm+smote", "lgbm+under", "lgbm+smote+under"],
         "Linear SVM": ["svm", "svm+weights"],
-        "kNN": ["knn", "knn+smote"],
+        "kNN classifier": ["knn", "knn+smote"],
     }
 
-    fig, ax = plt.subplots(figsize=(6.5, 5.5))
+    fig, ax = plt.subplots(figsize=(7, 7) if slides else (6.5, 5.5))
     labels, row = [], 0
     for color, (model, methods) in zip(["C0", "C1", "C2", "C3"], groups.items()):
         no_fix, _ = mean_and_ci(results, methods[0])
@@ -108,38 +128,34 @@ def figure4():
         for method in methods:
             mean, half_width = mean_and_ci(results, method)
             ax.errorbar(mean, row, xerr=half_width, fmt="o", color=color, capsize=3)
-            fix = method.split("+", 1)[1] if "+" in method else "no fix"
-            labels.append((row, fix))
+            fix = method.split("+", 1)[1] if "+" in method else ""
+            labels.append((row, FIXES.get(fix, "no fix")))
             row += 1
         # dotted line: this model with no fix, to compare the fixes against
         ax.plot([no_fix, no_fix], [top - 0.4, row - 0.6], ":", color=color)
-        ax.text(1.0, top, model, color="black", ha="right", va="center", fontsize=9,
-                fontweight="bold")
+        # model name at the left edge, on its "no fix" row (nothing is plotted there)
+        ax.text(0.405, top, model, color=color, ha="left", va="center", fontweight="bold")
         row += 1                             # blank row between models
 
-    ax.set_yticks([r for r, _ in labels], [fix for _, fix in labels], fontsize=9)
+    ax.set_yticks([r for r, _ in labels], [fix for _, fix in labels])
     ax.invert_yaxis()
     ax.set_xlim(0.4, 1.0)
     ax.set_xlabel("Test AUPRC (mean ± 95% CI, 5 seeds)")
-    ax.set_title("Imbalance fixes, real data, random split")
+    if not slides:                           # on a slide, the slide title says it
+        ax.set_title("Imbalance fixes, real data, random split")
     ax.grid(axis="x", alpha=0.3)
-    save(fig, "fig4_imbalance_fixes.png")
+    save(fig, ("slides/" if slides else "") + "fig4_imbalance_fixes.png")
 
 
-def figure5():
+def figure5(slides=False):
     """Random split (5 seeds) vs time split (one run) for the main methods."""
     random, time = load_real("random"), load_real("time")
-    methods = {                              # name in results -> label on the plot
-        "logreg": "logistic regression", "svm": "linear SVM", "knn": "kNN classifier",
-        "lgbm": "LightGBM", "lgbm+weights": "LightGBM + weights",
-        "lgbm+smote": "LightGBM + SMOTE", "lgbm+smote+under": "LightGBM + SMOTE + under",
-        "ECOD": "ECOD", "COPOD": "COPOD", "IForest": "isolation forest",
-        "kNN": "kNN detector", "OCSVM": "one-class SVM",
-        "ECOD+legit": "ECOD, legit-only", "kNN+legit": "kNN detector, legit-only",
-        "OCSVM+legit": "one-class SVM, legit-only",
-    }
+    methods = ["logreg", "svm", "knn", "lgbm", "lgbm+weights", "lgbm+smote",
+               "lgbm+smote+under",                                   # supervised
+               "ECOD", "COPOD", "IForest", "kNN", "OCSVM",
+               "ECOD+legit", "kNN+legit", "OCSVM+legit"]             # detectors
 
-    fig, ax = plt.subplots(figsize=(6.5, 5.5))
+    fig, ax = plt.subplots(figsize=(7, 7) if slides else (6.5, 5.5))
     for row, method in enumerate(methods):
         mean, half_width = mean_and_ci(random, method)
         time_auprc = time.loc[time["method"] == method, "test_auprc"].mean()
@@ -149,24 +165,24 @@ def figure5():
         ax.plot(time_auprc, row, "D", color="C1", label="time split (1 run)" if row == 0 else None)
 
     ax.axhline(6.5, color="gray", lw=0.8)    # supervised above, detectors below
-    ax.set_yticks(range(len(methods)), list(methods.values()), fontsize=9)
+    ax.set_yticks(range(len(methods)), [plain_name(m) for m in methods])
     ax.invert_yaxis()
     ax.set_xlim(0, 1)
     ax.set_xlabel("Test AUPRC")
-    ax.set_title("Random split vs. time split, real data")
+    if not slides:
+        ax.set_title("Random split vs. time split, real data")
     ax.grid(axis="x", alpha=0.3)
-    ax.legend(fontsize=8, loc="lower right")
-    save(fig, "fig5_random_vs_time.png")
+    ax.legend(loc="lower right")
+    save(fig, ("slides/" if slides else "") + "fig5_random_vs_time.png")
 
 
 def figure6():
     """G1: detectors fit on all rows vs on legit rows only, against supervised."""
     results = load_real("random")
-    detectors = {"ECOD": "ECOD", "COPOD": "COPOD", "IForest": "isolation forest",
-                 "kNN": "kNN detector", "OCSVM": "one-class SVM"}
+    detectors = ["ECOD", "COPOD", "IForest", "kNN", "OCSVM"]
 
     fig, ax = plt.subplots(figsize=(6.5, 3.8))
-    for row, (method, label) in enumerate(detectors.items()):
+    for row, method in enumerate(detectors):
         for offset, name, color, marker, text in [
                 (-0.15, method, "C0", "o", "fit on all rows (no labels)"),
                 (0.15, method + "+legit", "C1", "s", "fit on legit rows only (D0)")]:
@@ -177,8 +193,8 @@ def figure6():
     best_name = "lgbm+smote"
     best, _ = mean_and_ci(results, best_name)
     ax.axvline(best, color="black", ls="--", lw=1,
-               label=f"best supervised ({best_name}, {best:.2f})")
-    ax.set_yticks(range(len(detectors)), list(detectors.values()), fontsize=9)
+               label=f"best supervised ({plain_name(best_name)}, {best:.2f})")
+    ax.set_yticks(range(len(detectors)), [plain_name(m) for m in detectors], fontsize=9)
     ax.invert_yaxis()
     ax.set_xlim(0, 1)
     ax.set_xlabel("Test AUPRC (mean ± 95% CI, 5 seeds)")
@@ -188,10 +204,53 @@ def figure6():
     save(fig, "fig6_detectors_vs_supervised.png")
 
 
+# ---- Slide-only visuals ------------------------------------------------------
+
+def slide_metric():
+    """ROC AUC vs AUPRC for the best detector and the best supervised model:
+    ROC AUC makes them look the same, AUPRC does not."""
+    results = load_real("random")
+    methods = {"ECOD": "C2", "lgbm+smote": "C1"}          # same colours as Figure 1
+
+    fig, ax = plt.subplots(figsize=(7, 5.5))
+    for i, (method, color) in enumerate(methods.items()):
+        rows = results[results["method"] == method]
+        values = [rows["test_roc_auc"].mean(), rows["test_auprc"].mean()]
+        x = [0 + 0.38 * i, 1.2 + 0.38 * i]                # one bar per metric
+        bars = ax.bar(x, values, width=0.36, color=color, label=plain_name(method))
+        ax.bar_label(bars, fmt="%.2f", padding=3)
+
+    ax.set_xticks([0.19, 1.39], ["ROC AUC", "AUPRC"])
+    ax.set_ylim(0, 1.25)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_ylabel("Test score (mean, 5 seeds)")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(loc="upper center", ncol=2, frameon=False)
+    save(fig, "slides/metric_roc_vs_auprc.png")
+
+
+def slide_dots():
+    """1 red dot among 600 grey ones: the fraud rate (0.17%, about 1 in 600)."""
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    for i in range(600):
+        row, col = divmod(i, 30)                          # 20 rows x 30 columns
+        ax.plot(col, row, "o", markersize=7, color="C3" if i == 247 else "lightgray")
+    ax.set_aspect("equal")
+    ax.axis("off")
+    save(fig, "slides/fraud_rate_dots.png")
+
+
 if __name__ == "__main__":
     figure1()
     figure2()
     figure4()
     figure5()
     figure6()
+
+    # Presentation versions: bigger text for the projector
+    with plt.rc_context({"font.size": 15}):
+        figure4(slides=True)
+        figure5(slides=True)
+        slide_metric()
+    slide_dots()
     print(f"Saved figures to {RESULTS_DIR / 'figures'}")
