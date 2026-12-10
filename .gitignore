@@ -19,3 +19,4 @@ __pycache__/
 # Personal presentation prep (only the submitted PDF is kept)
 Presentation/*
 !Presentation/EC503 Final Presentation.pdf
+Final_Report/EC503_Final_Report.md
