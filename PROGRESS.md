@@ -52,6 +52,8 @@ Either of us can edit `PROGRESS.md` at any time.
 
 ## Log
 
+- 2026-12-10 | Spencer | Presentation given (slides in `Presentation/`). Added the early/late table (`make_early_late_table.py`), the final report draft (`Final_Report/`) and the progress report (`Progress_Report/`). Rewrote `README.md` for the code submission.
+
 - 2026-12-05 | Spencer | Added time split, undersampling, SMOTE+undersampling, linear SVM, kNN classifier, CV tuning (no conclusion changes), Figures 4–6.
 - 2026-12-02 | Sam| Added kNN and one-class SVM detectors, legit-only (D0) variants and a random-sign suthetic shift (modes demo, real_more, synt_signs in run_unsupervised.py). 
 - 2026-11-08 | Spencer | Added run_supervised.py (logistic regression and LightGBM, each with no fix, class weights, SMOTE). Real data, 5 seeds, AUPRC: logreg 0.73, +weights 0.71, +SMOTE 0.72; lgbm 0.75, +weights 0.82, +SMOTE 0.83. LightGBM needs min_child_weight=1 or unweighted training diverges at this fraud rate.

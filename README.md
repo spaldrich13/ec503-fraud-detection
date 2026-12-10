@@ -1,55 +1,101 @@
-# EC503 Project: Credit-Card Fraud Detection
+# Supervised Classifiers vs. Unsupervised Anomaly Detection for Credit-Card Fraud
 
-Spencer Aldrich, Samantha Scanlon. EC503 Fall 2026.
+EC 503 Learning from Data, Fall 2026. Spencer Aldrich and Samantha Scanlon.
 
-We compare supervised classifiers (trained on labeled fraud/legit transactions) with unsupervised anomaly detectors (no labels) on real credit-card data and on synthetic data.
+Code: https://github.com/spaldrich13/ec503-fraud-detection
 
-- `PROGRESS.md`: what's done, who's doing what, decisions made
-- `code/README.md`: how the code works and how to add to it
+We compare supervised classifiers (logistic regression, linear SVM, kNN classifier, LightGBM, with and without imbalance fixes) against unsupervised anomaly detectors (ECOD, COPOD, isolation forest, kNN detector, one-class SVM) on the European credit-card fraud data and on synthetic Gaussian data. Every method runs through the same evaluation function, so the comparison is identical across all 24 configurations.
 
-## Contents
+## Repository contents
 
 | Folder / file | Contents |
 |---|---|
-| `PROGRESS.md` | Task status, decisions, log |
-| `code/` | Python code |
-| `code/fraudlab/` | Shared tools: data loading, evaluation, metrics, plots |
-| `results/` | Result tables (.csv) and plots (`figures/`) |
-| `Proposal/` | Submitted proposal |
-| `Literature/` | Cited papers |
-| `project_feedback.md` | Prof. Ishwar's topic feedback |
-| `project-information-f26.pdf` | Project requirements |
+| `code/` | All Python code (structure below; more detail in `code/README.md`) |
+| `results/` | Result tables (.csv) and figures (`figures/`) |
+| `Final_Report/` | Final report source (Markdown) and its figures |
+| `Presentation/` | Final presentation slides (PDF) |
+| `Progress_Report/`, `Proposal/` | Earlier submitted reports |
+| `PROGRESS.md` | Task log and decisions made during the project |
 
-The real dataset is not stored in the repo. The code downloads it on first run.
+## Setup
 
-## Setup (once)
-
-1. Install Python 3.12 from https://www.python.org/downloads/. When the installer finishes, double-click `Install Certificates.command` in the Finder window that opens.
-2. Install GitHub Desktop from https://desktop.github.com/ and sign in.
-3. Accept the repo invite (email or GitHub notifications).
-4. In GitHub Desktop: File > Clone repository > `spaldrich13/ec503-fraud-detection` > Clone. It is saved to `Documents/GitHub/ec503-fraud-detection`.
-5. In GitHub Desktop: Repository > Open in Terminal. Then move into the code folder:
+1. Install Python 3.12.
+2. From the repository folder:
    ```
    cd code
-   ```
-6. Install the Python packages:
-   ```
    pip3 install -r requirements.txt
-   ```
-7. Run the checks:
-   ```
    python3 check_harness.py
    ```
-   The first run downloads the dataset (about 1 minute). The last line should be `All checks passed.`
+   The last line should be `All checks passed.`
 
-All commands are run from the `code/` folder.
+The real dataset (OpenML 1597, about 150 MB) is not stored in the repository. The first run downloads it to `data/` and checks its md5. All commands below are run from the `code/` folder.
 
-## Workflow
+## Code structure
 
-1. In GitHub Desktop, click Fetch origin, then Pull origin if it appears.
-2. Make your changes.
-3. Run `python3 check_harness.py`.
-4. Add a line to the log in `PROGRESS.md`.
-5. In GitHub Desktop, write a short summary, click Commit to main, then Push origin.
+```
+code/
+  fraudlab/               shared library used by every experiment
+    data.py               loads the real data, removes duplicates; train-only preprocessing
+    splits.py             stratified 80/20 split, time split, CV folds
+    harness.py            evaluate(): the full protocol for any method on any dataset
+    scorers.py            wrappers that give every method the same fit / score calls
+    metrics.py            AUPRC, ROC AUC, thresholds, dollar cost, confidence intervals
+    synthetic.py          synthetic Gaussian data (positive or random-sign shift)
+    plots.py              precision-recall curves from saved test scores
+  run_supervised.py       supervised models and imbalance fixes
+  run_unsupervised.py     unsupervised detectors (ECOD and COPOD implemented here)
+  make_figures.py         report and slide figures from saved results
+  make_signs_figure.py    shift-direction figure (synthetic data)
+  make_runtime_table.py   cost / runtime and time-split tables
+  make_early_late_table.py  early vs. late frauds within the random split
+  check_harness.py        sanity checks for the harness
+  run_smoke.py            quick end-to-end demo with simple baselines
+results/                  result tables (.csv) and figures (figures/)
+```
 
-Pull before starting each time. Only edit your own files (listed in `PROGRESS.md`). Small edits to `PROGRESS.md` can also be made on the GitHub website with the pencil icon; pull afterwards.
+### How the evaluation works
+
+`evaluate()` in `fraudlab/harness.py` runs the same protocol for every method:
+
+1. Split the data: stratified 80/20 with seeds 0-4, or by time (first 1.5 days train, last 0.5 days test).
+2. Run 5-fold cross-validation on the training part. The preprocessing (log of Amount, then standardization) and the model are refit in each fold, so every training row gets one out-of-fold score.
+3. Choose two thresholds from those scores only: the score that 0.1% of legitimate rows exceed, and the score with the lowest dollar cost (missed fraud amounts plus \$2, \$5 or \$10 per review).
+4. Refit on all training rows, score the test set once, and compute every metric. Test labels are used only in this step.
+
+Every method is wrapped in `scorers.py` so the harness only calls `fit(X, y)` and `score(X)`. `SupervisedScorer` applies any resampling (SMOTE, undersampling) inside `fit`, so it only sees training rows. `DetectorScorer` never passes labels to a detector; with `fit_on="legit"` it fits on legitimate rows only (the legit-only variant).
+
+## Reproducing the results
+
+Each run script takes a mode on the command line and writes `results/<script>_<mode>.csv`, replacing any earlier file for that mode. Per-seed test scores are saved to `results/scores/` (not in the repository; regenerated by the runs).
+
+| Command | Output | Used in the report |
+|---|---|---|
+| `python3 run_supervised.py real` | `supervised_real.csv` (about 10 min) | Table 1, Sections 7.1-7.2, Table D1 |
+| `python3 run_supervised.py time` | `supervised_time.csv` (about 1 min) | Section 7.3 |
+| `python3 run_supervised.py tune` | `supervised_tune.csv` (about 15 min) | Section 6 (tuning check) |
+| `python3 run_supervised.py synt` | `supervised_synt.csv` | Section 7.4 |
+| `python3 run_unsupervised.py real` | `unsupervised_real.csv` (about 2 min) | Table 1, Section 7.1 |
+| `python3 run_unsupervised.py real_more` | `unsupervised_real_more.csv` | kNN detector, one-class SVM, legit-only variants |
+| `python3 run_unsupervised.py time` | `unsupervised_time.csv` | Section 7.3 |
+| `python3 run_unsupervised.py synt` | `unsupervised_synt.csv` (about 20 min) | Section 7.4 |
+| `python3 run_unsupervised.py synt_signs` | `unsupervised_synt_signs.csv` | Section 7.4, Figure A3 |
+| `python3 make_runtime_table.py` | `runtime_table.csv`, `time_split_table.csv` | Section 7.5, Table D1 |
+| `python3 make_early_late_table.py` | `early_late_table.csv` | Section 7.3 |
+| `python3 make_figures.py` | `figures/fig1`, `fig2`, `fig4`-`fig6` | Figures 1, 2, A1, A2 |
+| `python3 make_signs_figure.py` | `figures/fig3` | Figure A3 |
+
+Run the experiments before the `make_` scripts, since those read the saved results. Report Figure 1 places `fig4_imbalance_fixes.png` and `fig5_random_vs_time.png` side by side.
+
+## Results files
+
+Each row of a results table is one method on one seed. The main columns:
+
+| Column | Meaning |
+|---|---|
+| `test_auprc` | Main metric: area under the precision-recall curve (average precision) |
+| `test_roc_auc` | ROC AUC, for comparison |
+| `cv_auprc` | AUPRC of the out-of-fold training scores |
+| `recall_at_fpr` | Fraction of test frauds caught at the 0.1% false-alarm threshold |
+| `cost_c2`, `cost_c5`, `cost_c10` | Dollar cost at the lowest-cost threshold, for \$2, \$5 and \$10 per review |
+| `cost_flag_none` | Cost of flagging nothing |
+| `fit_time_s`, `score_us_per_row` | Training time and scoring time per row |

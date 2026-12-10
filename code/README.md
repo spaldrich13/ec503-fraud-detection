@@ -26,9 +26,15 @@ You only provide the data and the method.
 | `fraudlab/metrics.py` | AUPRC, cost, confidence intervals | shared |
 | `fraudlab/splits.py` | Train/test splits | shared |
 | `fraudlab/plots.py` | Precision-recall curves | shared |
-| `fraudlab/synthetic.py` | Synthetic data generator (to be created) | Sam |
-| `run_unsupervised.py` | Unsupervised experiments (to be created) | Sam |
-| `run_supervised.py` | Supervised experiments (to be created) | Spencer |
+| `fraudlab/synthetic.py` | Synthetic Gaussian data (positive or random-sign shift) | Sam |
+| `run_unsupervised.py` | Detectors: ECOD and COPOD (implemented here), isolation forest, kNN detector, one-class SVM | Sam |
+| `run_supervised.py` | Logistic regression, linear SVM, kNN classifier, LightGBM, and the imbalance fixes | Spencer |
+| `make_figures.py` | Report and slide figures from saved results | shared |
+| `make_signs_figure.py` | Shift-direction figure (synthetic data) | shared |
+| `make_runtime_table.py` | Cost / runtime and time-split tables | shared |
+| `make_early_late_table.py` | Early vs. late frauds within the random split | shared |
+
+Each run script takes a mode on the command line, e.g. `python3 run_supervised.py real`. The modes are listed at the top of each script.
 
 ## How to run the demo
 
@@ -70,20 +76,18 @@ Expected AUPRC is about 0.15.
 - `lambda seed: ...` creates a new model each time `evaluate()` needs one. Keep this pattern and change only the model inside it.
 - `seeds=[0]` does one run, which is useful for testing. Remove it to do all 5 runs.
 
-## Unsupervised detectors (PyOD)
+## Unsupervised detectors
+
+ECOD and COPOD are implemented in `run_unsupervised.py` (`TailDetector`), following the papers and PyOD's approach. The kNN detector and one-class SVM are small wrappers around scikit-learn (`KNNDetector`, `OCSVMDetector`). Isolation forest is scikit-learn's.
 
 ```python
-from pyod.models.ecod import ECOD
-from pyod.models.copod import COPOD
-from pyod.models.knn import KNN
-from pyod.models.iforest import IForest
-from pyod.models.ocsvm import OCSVM
+from run_unsupervised import TailDetector
 
-results = evaluate("ECOD", lambda seed: DetectorScorer(ECOD()), data)
+results = evaluate("ECOD", lambda seed: DetectorScorer(TailDetector("ECOD")), data)
 ```
 
 - `DetectorScorer` never passes the labels to the detector, and it flips scores where needed so that higher always means more suspicious.
-- `DetectorScorer(ECOD(), fit_on="legit")` trains on legit transactions only. This is the upper-bound variant in the proposal.
+- `DetectorScorer(TailDetector("ECOD"), fit_on="legit")` trains on legit transactions only (the legit-only variant).
 - The kNN detector and one-class SVM are slow on the full data. Test with `seeds=[0]` first, and add `val="holdout"` to `evaluate(...)`. That uses 2 training rounds per seed instead of 6.
 
 ## Synthetic data
